@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wescrache - Editor Web Visual</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f0f2f5;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        
+        header {
+            background-color: #4a6fa5;
+            color: white;
+            padding: 1rem;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        .sidebar {
+            width: 250px;
+            background-color: #2c3e50;
+            color: white;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+        
+        .section {
+            margin-bottom: 2rem;
+        }
+        
+        .section h2 {
+            background-color: #34495e;
+            padding: 0.5rem;
+            margin-bottom: 0.5rem;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        
+        .blocks-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+        }
+        
+        .block {
+            background-color: #3498db;
+            color: white;
+            padding: 0.4rem;
+            border-radius: 4px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 0.65rem;
+            transition: all 0.2s;
+            height: 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+        
+        .block:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 5px rgba(0,0,0,0.3);
+        }
+        
+        .block-type {
+            font-weight: bold;
+            margin-bottom: 2px;
+        }
+        
+        .block-desc {
+            font-size: 0.55rem;
+            opacity: 0.9;
+        }
+        
+        .html-block { background-color: #e74c3c; }
+        .css-block { background-color: #3498db; }
+        .js-block { background-color: #f1c40f; color: #333; }
+        
+        .workspace {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 1rem;
+            overflow: hidden;
+        }
+        
+        .code-area {
+            flex: 1;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 1rem;
+            margin-bottom: 1rem;
+            overflow-y: auto;
+        }
+        
+        .preview-container {
+            flex: 1;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .preview-tabs {
+            display: flex;
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .preview-tab {
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            font-weight: 500;
+        }
+        
+        .preview-tab.active {
+            border-bottom-color: #4a6fa5;
+            color: #4a6fa5;
+        }
+        
+        .preview-content {
+            flex: 1;
+            overflow: auto;
+            display: none;
+            padding: 1rem;
+        }
+        
+        .preview-content.active {
+            display: block;
+        }
+        
+        .preview iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            border-radius: 4px;
+        }
+        
+        .code-viewer {
+            width: 100%;
+            height: 100%;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 1rem;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            background-color: #f8f9fa;
+            resize: none;
+            white-space: pre;
+            overflow: auto;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            background-color: #4a6fa5;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+        
+        button:hover {
+            background-color: #3a5a80;
+        }
+        
+        .btn-download {
+            background-color: #27ae60;
+        }
+        
+        .btn-download:hover {
+            background-color: #219653;
+        }
+        
+        .dropped-block {
+            display: inline-block;
+            margin: 5px;
+            padding: 8px 12px;
+            border-radius: 4px;
+            color: white;
+            position: relative;
+            font-size: 0.8rem;
+            min-width: 150px;
+        }
+        
+        .dropped-block .remove {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #e74c3c;
+            color: white;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            text-align: center;
+            line-height: 16px;
+            font-size: 10px;
+            cursor: pointer;
+        }
+        
+        .block-content {
+            margin-top: 5px;
+        }
+        
+        .editable {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px dashed rgba(255, 255, 255, 0.5);
+            padding: 3px;
+            border-radius: 3px;
+            margin-top: 3px;
+            width: 100%;
+            color: white;
+        }
+        
+        .editable:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .connector {
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            height: 10px;
+            background: #333;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        
+        .connector:hover {
+            background: #555;
+        }
+        
+        .nested-blocks {
+            margin-left: 20px;
+            margin-top: 10px;
+            padding-left: 10px;
+            border-left: 2px dashed rgba(255, 255, 255, 0.3);
+            min-height: 20px;
+        }
+        
+        .nested-blocks:empty::before {
+            content: "Arrastra bloques aquí";
+            color: rgba(255, 255, 255, 0.5);
+            font-style: italic;
+            font-size: 0.7rem;
+        }
+        
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #2ecc71;
+            color: white;
+            padding: 1rem;
+            border-radius: 4px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .notification.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Wescrache - Editor Web Visual</h1>
+        <p>Arrastra bloques para crear tu página web. Haz clic en los campos para editarlos.</p>
+    </header>
+    
+    <div class="container">
+        <div class="sidebar">
+            <div class="section">
+                <h2>HTML (100 bloques)</h2>
+                <div class="blocks-container" id="html-blocks"></div>
+            </div>
+            
+            <div class="section">
+                <h2>CSS (100 bloques)</h2>
+                <div class="blocks-container" id="css-blocks"></div>
+            </div>
+            
+            <div class="section">
+                <h2>JavaScript (100 bloques)</h2>
+                <div class="blocks-container" id="js-blocks"></div>
+            </div>
+        </div>
+        
+        <div class="workspace">
+            <div class="controls">
+                <button id="run-btn">Ejecutar Código</button>
+                <button id="clear-btn">Limpiar Todo</button>
+                <button id="download-btn" class="btn-download">Descargar HTML</button>
+            </div>
+            
+            <div class="code-area" id="code-area">
+                <h2>Área de Código</h2>
+                <p>Arrastra bloques aquí para construir tu código</p>
+                <div id="dropped-blocks"></div>
+            </div>
+            
+            <div class="preview-container">
+                <div class="preview-tabs">
+                    <div class="preview-tab active" data-tab="preview">Vista Previa</div>
+                    <div class="preview-tab" data-tab="code">Código Fuente</div>
+                </div>
+                
+                <div class="preview-content active" id="preview-tab">
+                    <iframe id="preview-iframe"></iframe>
+                </div>
+                
+                <div class="preview-content" id="code-tab">
+                    <textarea class="code-viewer" id="code-viewer" readonly></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="notification" id="notification">¡Código descargado correctamente!</div>
+
+    <script>
+        // Generar bloques para cada sección
+        function generateBlocks() {
+            const htmlContainer = document.getElementById('html-blocks');
+            const cssContainer = document.getElementById('css-blocks');
+            const jsContainer = document.getElementById('js-blocks');
+            
+            // Tipos de bloques HTML con descripciones y plantillas editables
+            const htmlBlocks = [
+                { 
+                    type: "Título", 
+                    desc: "Encabezado principal", 
+                    template: "<h1>{text}</h1>",
+                    fields: [
+                        { name: "text", label: "Texto del título", value: "Título Principal" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Título", 
+                    desc: "Encabezado secundario", 
+                    template: "<h2>{text}</h2>",
+                    fields: [
+                        { name: "text", label: "Texto del subtítulo", value: "Subtítulo" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Párrafo", 
+                    desc: "Texto normal", 
+                    template: "<p>{text}</p>",
+                    fields: [
+                        { name: "text", label: "Texto del párrafo", value: "Este es un párrafo de texto" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Botón", 
+                    desc: "Elemento interactivo", 
+                    template: "<button>{text}</button>",
+                    fields: [
+                        { name: "text", label: "Texto del botón", value: "Click aquí" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Imagen", 
+                    desc: "Contenido visual", 
+                    template: "<img src='{src}' alt='{alt}'>",
+                    fields: [
+                        { name: "src", label: "URL de la imagen", value: "https://picsum.photos/seed/img1/200/100.jpg" },
+                        { name: "alt", label: "Texto alternativo", value: "Imagen descriptiva" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Lista", 
+                    desc: "Elementos ordenados", 
+                    template: "<ul>{nested}</ul>",
+                    fields: [],
+                    canNest: true
+                },
+                { 
+                    type: "Enlace", 
+                    desc: "Navegación a otra página", 
+                    template: "<a href='{url}'>{text}</a>",
+                    fields: [
+                        { name: "url", label: "URL del enlace", value: "#" },
+                        { name: "text", label: "Texto del enlace", value: "Enlace" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Div", 
+                    desc: "Contenedor genérico", 
+                    template: "<div class='{class}'>{nested}</div>",
+                    fields: [
+                        { name: "class", label: "Clase CSS", value: "container" }
+                    ],
+                    canNest: true
+                },
+                { 
+                    type: "Input", 
+                    desc: "Campo de texto", 
+                    template: "<input type='{type}' placeholder='{placeholder}'>",
+                    fields: [
+                        { name: "type", label: "Tipo de input", value: "text" },
+                        { name: "placeholder", label: "Texto de ayuda", value: "Escribe aquí" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Formulario", 
+                    desc: "Grupo de campos", 
+                    template: "<form action='{action}' method='{method}'>{nested}</form>",
+                    fields: [
+                        { name: "action", label: "URL de acción", value: "#" },
+                        { name: "method", label: "Método HTTP", value: "post" }
+                    ],
+                    canNest: true
+                }
+            ];
+            
+            // Tipos de bloques CSS con descripciones y plantillas editables
+            const cssBlocks = [
+                { 
+                    type: "Color", 
+                    desc: "Color de fondo", 
+                    template: "body { background-color: {color}; }",
+                    fields: [
+                        { name: "color", label: "Color de fondo", value: "#f0f8ff" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Texto", 
+                    desc: "Color de texto", 
+                    template: "body { color: {color}; }",
+                    fields: [
+                        { name: "color", label: "Color del texto", value: "#333" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Fuente", 
+                    desc: "Tipo de letra", 
+                    template: "body { font-family: {font}; }",
+                    fields: [
+                        { name: "font", label: "Familia de fuentes", value: "Arial, sans-serif" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Tamaño", 
+                    desc: "Tamaño de texto", 
+                    template: "body { font-size: {size}px; }",
+                    fields: [
+                        { name: "size", label: "Tamaño en píxeles", value: "16" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Margen", 
+                    desc: "Espacio exterior", 
+                    template: "div { margin: {value}; }",
+                    fields: [
+                        { name: "value", label: "Valor del margen", value: "10px" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Relleno", 
+                    desc: "Espacio interior", 
+                    template: "div { padding: {value}; }",
+                    fields: [
+                        { name: "value", label: "Valor del relleno", value: "15px" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Borde", 
+                    desc: "Línea alrededor", 
+                    template: "div { border: {width} {style} {color}; }",
+                    fields: [
+                        { name: "width", label: "Ancho del borde", value: "1px" },
+                        { name: "style", label: "Estilo del borde", value: "solid" },
+                        { name: "color", label: "Color del borde", value: "#ccc" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Ancho", 
+                    desc: "Dimensionar elemento", 
+                    template: "div { width: {value}; }",
+                    fields: [
+                        { name: "value", label: "Ancho del elemento", value: "100%" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Centrar", 
+                    desc: "Alinear contenido", 
+                    template: "div { text-align: {alignment}; }",
+                    fields: [
+                        { name: "alignment", label: "Alineación", value: "center" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Flex", 
+                    desc: "Diseño flexible", 
+                    template: ".container { display: flex; flex-direction: {direction}; }",
+                    fields: [
+                        { name: "direction", label: "Dirección del flex", value: "row" }
+                    ],
+                    canNest: false
+                }
+            ];
+            
+            // Tipos de bloques JavaScript con descripciones y plantillas editables
+            const jsBlocks = [
+                { 
+                    type: "Alerta", 
+                    desc: "Mensaje emergente", 
+                    template: "alert('{message}');",
+                    fields: [
+                        { name: "message", label: "Mensaje de alerta", value: "Hola mundo" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Consola", 
+                    desc: "Mensaje para desarrolladores", 
+                    template: "console.log('{message}');",
+                    fields: [
+                        { name: "message", label: "Mensaje de consola", value: "Depurando" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Evento", 
+                    desc: "Acción al hacer click", 
+                    template: "document.querySelector('{selector}').addEventListener('click', function() { {action} });",
+                    fields: [
+                        { name: "selector", label: "Selector CSS", value: "button" },
+                        { name: "action", label: "Acción a ejecutar", value: "alert('¡Click!');" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Cambiar", 
+                    desc: "Modificar texto", 
+                    template: "document.querySelector('{selector}').textContent = '{text}';",
+                    fields: [
+                        { name: "selector", label: "Selector CSS", value: "h1" },
+                        { name: "text", label: "Nuevo texto", value: "Nuevo Título" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Estilo", 
+                    desc: "Cambiar CSS", 
+                    template: "document.querySelector('{selector}').style.{property} = '{value}';",
+                    fields: [
+                        { name: "selector", label: "Selector CSS", value: "body" },
+                        { name: "property", label: "Propiedad CSS", value: "backgroundColor" },
+                        { name: "value", label: "Valor CSS", value: "#ffdddd" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Crear", 
+                    desc: "Nuevo elemento", 
+                    template: "const {varName} = document.createElement('{tag}'); {varName}.textContent = '{text}'; document.body.appendChild({varName});",
+                    fields: [
+                        { name: "varName", label: "Nombre de variable", value: "nuevoP" },
+                        { name: "tag", label: "Etiqueta HTML", value: "p" },
+                        { name: "text", label: "Contenido", value: "Párrafo nuevo" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Eliminar", 
+                    desc: "Quitar elemento", 
+                    template: "document.querySelector('{selector}').remove();",
+                    fields: [
+                        { name: "selector", label: "Selector CSS", value: "p" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Tiempo", 
+                    desc: "Ejecutar después", 
+                    template: "setTimeout(function() { {action} }, {time});",
+                    fields: [
+                        { name: "action", label: "Acción a ejecutar", value: "alert('Han pasado 3 segundos');" },
+                        { name: "time", label: "Tiempo en ms", value: "3000" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Condición", 
+                    desc: "Si... entonces", 
+                    template: "if ({condition}) { {action} }",
+                    fields: [
+                        { name: "condition", label: "Condición", value: "confirm('¿Continuar?')" },
+                        { name: "action", label: "Acción", value: "alert('Continuando...');" }
+                    ],
+                    canNest: false
+                },
+                { 
+                    type: "Bucle", 
+                    desc: "Repetir acción", 
+                    template: "for (let i = 0; i < {count}; i++) { {action} }",
+                    fields: [
+                        { name: "count", label: "Número de repeticiones", value: "5" },
+                        { name: "action", label: "Acción a repetir", value: "console.log('Iteración ' + i);" }
+                    ],
+                    canNest: false
+                }
+            ];
+            
+            // Generar 100 bloques HTML (10 tipos × 10 copias)
+            for (let i = 0; i < 10; i++) {
+                for (let j = 0; j < 10; j++) {
+                    const blockData = htmlBlocks[i];
+                    const block = document.createElement('div');
+                    block.className = 'block html-block';
+                    block.innerHTML = `
+                        <div class="block-type">${blockData.type}</div>
+                        <div class="block-desc">${blockData.desc}</div>
+                    `;
+                    block.draggable = true;
+                    block.dataset.type = 'html';
+                    block.dataset.template = blockData.template;
+                    block.dataset.fields = JSON.stringify(blockData.fields);
+                    block.dataset.canNest = blockData.canNest;
+                    htmlContainer.appendChild(block);
+                }
+            }
+            
+            // Generar 100 bloques CSS (10 tipos × 10 copias)
+            for (let i = 0; i < 10; i++) {
+                for (let j = 0; j < 10; j++) {
+                    const blockData = cssBlocks[i];
+                    const block = document.createElement('div');
+                    block.className = 'block css-block';
+                    block.innerHTML = `
+                        <div class="block-type">${blockData.type}</div>
+                        <div class="block-desc">${blockData.desc}</div>
+                    `;
+                    block.draggable = true;
+                    block.dataset.type = 'css';
+                    block.dataset.template = blockData.template;
+                    block.dataset.fields = JSON.stringify(blockData.fields);
+                    block.dataset.canNest = blockData.canNest;
+                    cssContainer.appendChild(block);
+                }
+            }
+            
+            // Generar 100 bloques JavaScript (10 tipos × 10 copias)
+            for (let i = 0; i < 10; i++) {
+                for (let j = 0; j < 10; j++) {
+                    const blockData = jsBlocks[i];
+                    const block = document.createElement('div');
+                    block.className = 'block js-block';
+                    block.innerHTML = `
+                        <div class="block-type">${blockData.type}</div>
+                        <div class="block-desc">${blockData.desc}</div>
+                    `;
+                    block.draggable = true;
+                    block.dataset.type = 'js';
+                    block.dataset.template = blockData.template;
+                    block.dataset.fields = JSON.stringify(blockData.fields);
+                    block.dataset.canNest = blockData.canNest;
+                    jsContainer.appendChild(block);
+                }
+            }
+        }
+        
+        // Configurar arrastrar y soltar
+        function setupDragAndDrop() {
+            const codeArea = document.getElementById('code-area');
+            const droppedBlocksContainer = document.getElementById('dropped-blocks');
+            let draggedElement = null;
+            
+            // Eventos para arrastrar bloques
+            document.addEventListener('dragstart', (e) => {
+                if (e.target.classList.contains('block')) {
+                    draggedElement = e.target;
+                    e.dataTransfer.effectAllowed = 'copy';
+                }
+            });
+            
+            // Eventos para soltar bloques
+            codeArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'copy';
+            });
+            
+            codeArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                if (draggedElement) {
+                    // Crear una copia del bloque en el área de código
+                    const droppedBlock = document.createElement('div');
+                    droppedBlock.className = `dropped-block ${draggedElement.dataset.type}-block`;
+                    
+                    // Obtener información del bloque
+                    const blockType = draggedElement.querySelector('.block-type').textContent;
+                    const blockDesc = draggedElement.querySelector('.block-desc').textContent;
+                    const template = draggedElement.dataset.template;
+                    const fields = JSON.parse(draggedElement.dataset.fields);
+                    const canNest = draggedElement.dataset.canNest === 'true';
+                    
+                    // Guardar la plantilla y los campos en el bloque
+                    droppedBlock.dataset.template = template;
+                    droppedBlock.dataset.fields = JSON.stringify(fields);
+                    droppedBlock.dataset.type = draggedElement.dataset.type;
+                    droppedBlock.dataset.canNest = canNest;
+                    
+                    // Crear encabezado del bloque
+                    const blockHeader = document.createElement('div');
+                    blockHeader.innerHTML = `<strong>${blockType}</strong> - ${blockDesc}`;
+                    droppedBlock.appendChild(blockHeader);
+                    
+                    // Crear campos editables
+                    const fieldsContainer = document.createElement('div');
+                    fieldsContainer.className = 'block-content';
+                    
+                    fields.forEach(field => {
+                        const fieldContainer = document.createElement('div');
+                        fieldContainer.style.marginTop = '5px';
+                        
+                        const label = document.createElement('label');
+                        label.textContent = `${field.label}: `;
+                        label.style.display = 'block';
+                        label.style.fontSize = '0.75rem';
+                        label.style.marginBottom = '2px';
+                        
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.value = field.value;
+                        input.className = 'editable';
+                        input.dataset.fieldName = field.name;
+                        input.style.width = '100%';
+                        
+                        fieldContainer.appendChild(label);
+                        fieldContainer.appendChild(input);
+                        fieldsContainer.appendChild(fieldContainer);
+                    });
+                    
+                    droppedBlock.appendChild(fieldsContainer);
+                    
+                    // Añadir conector si puede anidar bloques
+                    if (canNest) {
+                        const connector = document.createElement('div');
+                        connector.className = 'connector';
+                        connector.title = 'Arrastra bloques aquí para anidarlos';
+                        
+                        const nestedContainer = document.createElement('div');
+                        nestedContainer.className = 'nested-blocks';
+                        
+                        // Configurar el área anidada para recibir bloques
+                        nestedContainer.addEventListener('dragover', (e) => {
+                            e.preventDefault();
+                            e.dataTransfer.dropEffect = 'copy';
+                        });
+                        
+                        nestedContainer.addEventListener('drop', (e) => {
+                            e.preventDefault();
+                            if (draggedElement) {
+                                // Crear una copia del bloque en el área anidada
+                                const nestedBlock = document.createElement('div');
+                                nestedBlock.className = `dropped-block ${draggedElement.dataset.type}-block`;
+                                
+                                // Obtener información del bloque
+                                const nestedBlockType = draggedElement.querySelector('.block-type').textContent;
+                                const nestedBlockDesc = draggedElement.querySelector('.block-desc').textContent;
+                                const nestedTemplate = draggedElement.dataset.template;
+                                const nestedFields = JSON.parse(draggedElement.dataset.fields);
+                                const nestedCanNest = draggedElement.dataset.canNest === 'true';
+                                
+                                // Guardar la plantilla y los campos en el bloque anidado
+                                nestedBlock.dataset.template = nestedTemplate;
+                                nestedBlock.dataset.fields = JSON.stringify(nestedFields);
+                                nestedBlock.dataset.type = draggedElement.dataset.type;
+                                nestedBlock.dataset.canNest = nestedCanNest;
+                                
+                                // Crear encabezado del bloque anidado
+                                const nestedBlockHeader = document.createElement('div');
+                                nestedBlockHeader.innerHTML = `<strong>${nestedBlockType}</strong> - ${nestedBlockDesc}`;
+                                nestedBlock.appendChild(nestedBlockHeader);
+                                
+                                // Crear campos editables
+                                const nestedFieldsContainer = document.createElement('div');
+                                nestedFieldsContainer.className = 'block-content';
+                                
+                                nestedFields.forEach(field => {
+                                    const fieldContainer = document.createElement('div');
+                                    fieldContainer.style.marginTop = '5px';
+                                    
+                                    const label = document.createElement('label');
+                                    label.textContent = `${field.label}: `;
+                                    label.style.display = 'block';
+                                    label.style.fontSize = '0.75rem';
+                                    label.style.marginBottom = '2px';
+                                    
+                                    const input = document.createElement('input');
+                                    input.type = 'text';
+                                    input.value = field.value;
+                                    input.className = 'editable';
+                                    input.dataset.fieldName = field.name;
+                                    input.style.width = '100%';
+                                    
+                                    fieldContainer.appendChild(label);
+                                    fieldContainer.appendChild(input);
+                                    nestedFieldsContainer.appendChild(fieldContainer);
+                                });
+                                
+                                nestedBlock.appendChild(nestedFieldsContainer);
+                                
+                                // Añadir botón para eliminar
+                                const removeBtn = document.createElement('span');
+                                removeBtn.className = 'remove';
+                                removeBtn.textContent = '×';
+                                removeBtn.addEventListener('click', () => {
+                                    nestedBlock.remove();
+                                });
+                                
+                                nestedBlock.appendChild(removeBtn);
+                                nestedContainer.appendChild(nestedBlock);
+                            }
+                        });
+                        
+                        droppedBlock.appendChild(connector);
+                        droppedBlock.appendChild(nestedContainer);
+                    }
+                    
+                    // Añadir botón para eliminar
+                    const removeBtn = document.createElement('span');
+                    removeBtn.className = 'remove';
+                    removeBtn.textContent = '×';
+                    removeBtn.addEventListener('click', () => {
+                        droppedBlock.remove();
+                    });
+                    
+                    droppedBlock.appendChild(removeBtn);
+                    droppedBlocksContainer.appendChild(droppedBlock);
+                }
+            });
+        }
+        
+        // Función para generar código a partir de un bloque
+        function generateCode(block) {
+            const template = block.dataset.template;
+            const fields = JSON.parse(block.dataset.fields);
+            let code = template;
+            
+            // Reemplazar campos en la plantilla
+            fields.forEach(field => {
+                const input = block.querySelector(`.editable[data-field-name="${field.name}"]`);
+                if (input) {
+                    const value = input.value;
+                    const regex = new RegExp(`{${field.name}}`, 'g');
+                    code = code.replace(regex, value);
+                }
+            });
+            
+            // Reemplazar bloques anidados
+            const nestedBlocks = block.querySelectorAll(':scope > .nested-blocks > .dropped-block');
+            let nestedCode = '';
+            nestedBlocks.forEach(nestedBlock => {
+                nestedCode += generateCode(nestedBlock);
+            });
+            
+            // Reemplazar {nested} con el código de los bloques anidados
+            code = code.replace(/{nested}/g, nestedCode);
+            
+            return code;
+        }
+        
+        // Función para generar el código completo
+        function generateFullCode() {
+            const droppedBlocks = document.querySelectorAll('#dropped-blocks > .dropped-block');
+            let htmlCode = '';
+            let cssCode = '';
+            let jsCode = '';
+            
+            // Recopilar código de cada bloque
+            droppedBlocks.forEach(block => {
+                const type = block.dataset.type;
+                const code = generateCode(block);
+                
+                if (type === 'html') {
+                    htmlCode += code + '\n';
+                } else if (type === 'css') {
+                    cssCode += code + '\n';
+                } else if (type === 'js') {
+                    jsCode += code + '\n';
+                }
+            });
+            
+            // Crear documento HTML completo
+            const fullCode = `<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Página creada con Wescrache</title>
+    <style>
+        ${cssCode}
+    </style>
+</head>
+<body>
+    ${htmlCode}
+    <script>
+        ${jsCode}
+    <\/script>
+</body>
+</html>`;
+            
+            return fullCode;
+        }
+        
+        // Ejecutar código
+        function setupRunButton() {
+            const runBtn = document.getElementById('run-btn');
+            const previewIframe = document.getElementById('preview-iframe');
+            
+            runBtn.addEventListener('click', () => {
+                const fullCode = generateFullCode();
+                
+                // Actualizar vista previa
+                previewIframe.srcdoc = fullCode;
+                
+                // Actualizar el visor de código
+                const codeViewer = document.getElementById('code-viewer');
+                codeViewer.value = fullCode;
+                
+                // Cambiar a la pestaña de vista previa
+                document.querySelector('.preview-tab[data-tab="preview"]').click();
+            });
+        }
+        
+        // Descargar código
+        function setupDownloadButton() {
+            const downloadBtn = document.getElementById('download-btn');
+            const notification = document.getElementById('notification');
+            
+            downloadBtn.addEventListener('click', () => {
+                const fullCode = generateFullCode();
+                
+                // Crear un blob con el código
+                const blob = new Blob([fullCode], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                
+                // Crear un enlace temporal para descargar
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'pagina_wescrache.html';
+                document.body.appendChild(a);
+                a.click();
+                
+                // Limpiar
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    
+                    // Mostrar notificación
+                    notification.classList.add('show');
+                    setTimeout(() => {
+                        notification.classList.remove('show');
+                    }, 3000);
+                }, 100);
+            });
+        }
+        
+        // Limpiar todo
+        function setupClearButton() {
+            const clearBtn = document.getElementById('clear-btn');
+            const droppedBlocksContainer = document.getElementById('dropped-blocks');
+            const previewIframe = document.getElementById('preview-iframe');
+            const codeViewer = document.getElementById('code-viewer');
+            
+            clearBtn.addEventListener('click', () => {
+                droppedBlocksContainer.innerHTML = '';
+                previewIframe.srcdoc = '';
+                codeViewer.value = '';
+            });
+        }
+        
+        // Configurar pestañas
+        function setupTabs() {
+            const tabs = document.querySelectorAll('.preview-tab');
+            const tabContents = document.querySelectorAll('.preview-content');
+            
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const tabId = tab.dataset.tab;
+                    
+                    // Desactivar todas las pestañas
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tabContents.forEach(tc => tc.classList.remove('active'));
+                    
+                    // Activar la pestaña seleccionada
+                    tab.classList.add('active');
+                    document.getElementById(`${tabId}-tab`).classList.add('active');
+                });
+            });
+        }
+        
+        // Inicializar la aplicación
+        document.addEventListener('DOMContentLoaded', () => {
+            generateBlocks();
+            setupDragAndDrop();
+            setupRunButton();
+            setupDownloadButton();
+            setupClearButton();
+            setupTabs();
+        });
+    </script>
+</body>
+</html>
